@@ -2,10 +2,12 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { Bill, BillDraft, BillStatus, Customer, Product } from './models';
+import { ProductService } from './services/product.service';
 
 @Injectable({ providedIn: 'root' })
 export class ApiService {
   private http = inject(HttpClient);
+  private productService = inject(ProductService);
   private async all<T>(path: string): Promise<T[]> {
     const values: T[] = [];
     for (let page = 0; ; page++) {
@@ -15,16 +17,16 @@ export class ApiService {
     }
   }
   customers() { return this.all<Customer>('/api/customers'); }
-  products() { return this.all<Product>('/api/products'); }
+  products() { return firstValueFrom(this.productService.getAllProducts()); }
   bills() { return this.all<Bill>('/api/bills'); }
   bill(id: number) { return firstValueFrom(this.http.get<Bill>('/api/bills/' + id)); }
   saveCustomer(value: { name: string; email: string }, id?: number) {
     return firstValueFrom(id ? this.http.put<Customer>('/api/customers/' + id, value) : this.http.post<Customer>('/api/customers', value));
   }
   saveProduct(value: Omit<Product, 'id'>, id?: number) {
-    return firstValueFrom(id ? this.http.put<Product>('/api/products/' + id, value) : this.http.post<Product>('/api/products', value));
+    return firstValueFrom(this.productService.saveProduct(value, id));
   }
-  deleteProduct(id: number) { return firstValueFrom(this.http.delete<void>('/api/products/' + id)); }
+  deleteProduct(id: number) { return firstValueFrom(this.productService.deleteProduct({ id })); }
   createBill(value: BillDraft, key: string) {
     return firstValueFrom(this.http.post<Bill>('/api/bills', value, { headers: { 'Idempotency-Key': key } }));
   }

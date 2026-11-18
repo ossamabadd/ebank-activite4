@@ -1,0 +1,56 @@
+<div class="page-heading">
+  <div><div class="eyebrow">CHAQUE DÉTAIL A SA PLACE</div><h1>Vos produits<span class="orange-dot">.</span></h1><p>Recherchez, sélectionnez et gérez votre catalogue.</p></div>
+  <button class="button primary" (click)="open()"><i class="bi bi-plus-lg" aria-hidden="true"></i>Nouveau produit</button>
+</div>
+@if (error()) { <div class="notice error" role="alert">{{ error() }} <button (click)="load()">Réessayer</button></div> }
+@if (success()) { <div class="notice success" role="status">{{ success() }}</div> }
+<section class="panel" aria-labelledby="catalog-title">
+  <div class="list-toolbar">
+    <div class="list-title"><h2 id="catalog-title">Catalogue produits</h2><span class="count-badge">{{ products().length }}</span></div>
+    <label class="search-field"><app-icon name="search"/><input aria-label="Rechercher un produit" placeholder="Nom ou référence du produit…" [(ngModel)]="search" (ngModelChange)="page=0"></label>
+  </div>
+  <div class="catalog-filters filter-tabs" role="group" aria-label="Filtrer par sélection">
+    <button [class.selected]="filter==='all'" [attr.aria-pressed]="filter==='all'" (click)="setFilter('all')">Tous les produits <span>{{ products().length }}</span></button>
+    <button [class.selected]="filter==='selected'" [attr.aria-pressed]="filter==='selected'" (click)="setFilter('selected')">Sélectionnés <span>{{ selectedCount }}</span></button>
+    <button [class.selected]="filter==='unselected'" [attr.aria-pressed]="filter==='unselected'" (click)="setFilter('unselected')">Non sélectionnés <span>{{ products().length-selectedCount }}</span></button>
+  </div>
+  @if (loading()) {
+    <div class="loading-state" role="status"><span class="spinner"></span>Chargement du catalogue…</div>
+  } @else if (error() && !products().length) {
+    <div class="empty-state"><i class="bi bi-cloud-slash fs-2" aria-hidden="true"></i><h3>Le catalogue est indisponible</h3><p>Vérifiez que le service produits est démarré, puis réessayez.</p></div>
+  } @else if (!filtered.length) {
+    <div class="empty-state"><app-icon name="box"/><h3>{{ search || filter!=='all' ? 'Aucun produit ne correspond' : 'Le début de votre catalogue' }}</h3><p>{{ search || filter!=='all' ? 'Essayez une autre recherche ou un autre filtre.' : 'Ajoutez un produit et son prix pour commencer.' }}</p>
+      @if (!search && filter==='all') { <button class="button secondary" (click)="open()">Ajouter un produit</button> }
+    </div>
+  } @else {
+    <div class="table-wrap"><table><thead><tr><th>ID</th><th>PRODUIT</th><th class="numeric">PRIX UNITAIRE</th><th>STOCK</th><th>STATUT</th><th class="numeric">ACTIONS</th></tr></thead><tbody>
+      @for (product of filtered.slice(page*10,page*10+10); track product.id) {
+        <tr>
+          <td class="muted">#{{ product.id }}</td>
+          <td><div class="person-cell"><span class="product-icon"><i class="bi bi-box-seam" aria-hidden="true"></i></span><div><strong>{{ product.name }}</strong><span class="table-sub">{{ product.sku }}</span></div></div></td>
+          <td class="numeric amount">{{ product.unitPrice | currency:'MAD' }}</td>
+          <td><span class="stock" [class.low]="product.quantity < 10"><i></i>{{ product.quantity }} unités</span></td>
+          <td><button class="badge selection-badge" [class.bg-success-subtle]="product.selected" [class.text-success]="product.selected" [class.bg-secondary-subtle]="!product.selected" [class.text-secondary]="!product.selected" [attr.aria-pressed]="product.selected" [attr.aria-label]="(product.selected ? 'Désélectionner ' : 'Sélectionner ') + product.name" [disabled]="busy().has(product.id)" (click)="toggleSelection(product)">
+            @if (product.selected) { <i class="bi bi-check-circle-fill" aria-hidden="true"></i> Sélectionné }
+            @else { <i class="bi bi-circle" aria-hidden="true"></i> Non sélectionné }
+          </button></td>
+          <td><div class="row-actions"><button class="icon-button" (click)="open(product)" [disabled]="busy().has(product.id)" [attr.aria-label]="'Modifier ' + product.name"><app-icon name="edit"/></button><button class="icon-button danger" (click)="remove(product)" [disabled]="busy().has(product.id)" [attr.aria-label]="'Supprimer ' + product.name"><app-icon name="trash"/></button></div></td>
+        </tr>
+      }
+    </tbody></table></div>
+    <div class="pagination"><span>{{ filtered.length }} produit(s) · Prix en MAD</span><div><button class="button small secondary" [disabled]="page===0" (click)="page=page-1">Précédent</button><span>Page {{ page+1 }}</span><button class="button small secondary" [disabled]="(page+1)*10>=filtered.length" (click)="page=page+1">Suivant</button></div></div>
+  }
+</section>
+<dialog #editor class="editor-dialog" aria-labelledby="product-dialog-title" (cancel)="saving() ? $event.preventDefault() : null">
+  <form (ngSubmit)="save()" #form="ngForm">
+    <div class="dialog-heading"><div><span class="eyebrow">CATALOGUE</span><h2 id="product-dialog-title">{{ editingId ? 'Modifier le produit' : 'Nouveau produit' }}</h2></div><button type="button" class="icon-button" (click)="close()" [disabled]="saving()" aria-label="Fermer"><app-icon name="close"/></button></div>
+    @if (formError()) { <div class="notice error" role="alert">{{ formError() }}</div> }
+    <fieldset [disabled]="saving()">
+      <label class="field">Nom du produit<input name="name" [(ngModel)]="draft.name" required maxlength="160" placeholder="Ex. Écran Dell 27 pouces" autofocus></label>
+      <label class="field">Référence<input name="sku" [(ngModel)]="draft.sku" required pattern="[A-Z0-9][A-Z0-9_-]{1,39}" maxlength="40" placeholder="Ex. MON-006"><small>2 à 40 caractères : lettres majuscules, chiffres, tirets.</small></label>
+      <div class="form-grid"><label class="field">Prix unitaire (MAD)<input name="unitPrice" type="number" [(ngModel)]="draft.unitPrice" required min="0.01" max="999999999999.99" step="0.01"></label><label class="field">Quantité en stock<input name="quantity" type="number" [(ngModel)]="draft.quantity" required min="0" max="1000000" step="1"></label></div>
+      <label class="selection-field"><input type="checkbox" name="selected" [(ngModel)]="draft.selected">Sélectionner ce produit</label>
+    </fieldset>
+    <div class="dialog-actions"><button type="button" class="button secondary" (click)="close()" [disabled]="saving()">Annuler</button><button class="button primary" [disabled]="form.invalid || !draft.name.trim() || saving()">{{ saving() ? 'Enregistrement…' : 'Enregistrer le produit' }}</button></div>
+  </form>
+</dialog>

@@ -1,0 +1,10 @@
+# Standalone backend for the Angular practical exercise (no registry or config server).
+server:
+  port: ${INVENTORY_PORT:8083}
+spring:
+  cloud:
+    config:
+      enabled: false
+eureka:
+  client:
+    enabled: false

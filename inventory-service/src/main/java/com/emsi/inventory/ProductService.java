@@ -24,13 +24,20 @@ public class ProductService {
     @Transactional
     public ProductView create(ProductRequest request) {
         return view(products.saveAndFlush(new Product(request.sku(), request.name().trim(),
-                request.unitPrice(), request.quantity())));
+                request.unitPrice(), request.quantity(), Boolean.TRUE.equals(request.selected()))));
     }
     @Transactional
     public ProductView update(Long id, ProductRequest request) {
         var product = required(id);
         product.sku = request.sku(); product.name = request.name().trim();
         product.unitPrice = request.unitPrice(); product.quantity = request.quantity();
+        if (request.selected() != null) product.selected = request.selected();
+        return view(products.saveAndFlush(product));
+    }
+    @Transactional
+    public ProductView select(Long id, boolean selected) {
+        var product = required(id);
+        product.selected = selected;
         return view(products.saveAndFlush(product));
     }
     @Transactional
@@ -39,5 +46,5 @@ public class ProductService {
         return products.findById(id).orElseThrow(() ->
                 new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found: " + id));
     }
-    private ProductView view(Product p) { return new ProductView(p.id, p.sku, p.name, p.unitPrice, p.quantity); }
+    private ProductView view(Product p) { return new ProductView(p.id, p.sku, p.name, p.unitPrice, p.quantity, p.selected); }
 }

@@ -2,6 +2,8 @@
 
 Application de facturation avec gestion des clients, catalogue de produits et client Angular. Le guide de demarrage est disponible dans [docs/invoicing.md](docs/invoicing.md). Lancer `scripts/Start-Billing.ps1` pour ouvrir l'application sur http://localhost:4200.
 
+Activité pratique Angular 19+ : catalogue standalone avec Bootstrap, recherche, sélection et backend HTTP/CORS sur 8083. Lancer `scripts/Start-Angular.ps1` ; voir le [guide de l'exercice](docs/angular-practical.md).
+
 Technologies : Spring Boot **4.1.1**, Java **17+**, Spring Cloud **2025.1.3**, Spring AI **2.0.0**, Maven Wrapper **3.9.12**.
 
 | Module | Port | Fonction |

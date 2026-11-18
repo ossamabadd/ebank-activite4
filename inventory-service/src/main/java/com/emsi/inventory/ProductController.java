@@ -8,7 +8,8 @@ import org.springframework.http.*;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/products")
+@RequestMapping({"/api/products", "/products"})
+@CrossOrigin(origins = {"http://localhost:4200", "http://127.0.0.1:4200"})
 public class ProductController {
     private final ProductService products;
     public ProductController(ProductService products) { this.products = products; }
@@ -24,6 +25,10 @@ public class ProductController {
     }
     @PutMapping("/{id}") ProductView update(@PathVariable Long id, @Valid @RequestBody ProductRequest request) {
         return products.update(id, request);
+    }
+    @PatchMapping("/{id}/selection")
+    ProductView select(@PathVariable Long id, @Valid @RequestBody SelectionRequest request) {
+        return products.select(id, request.selected());
     }
     @DeleteMapping("/{id}") @ResponseStatus(HttpStatus.NO_CONTENT)
     void delete(@PathVariable Long id) { products.delete(id); }

@@ -1,6 +1,7 @@
 import { Component } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { IconComponent } from './icon.component';
+import { environment } from '../environments/environment';
 
 @Component({
   selector: 'app-root',
@@ -12,10 +13,13 @@ import { IconComponent } from './icon.component';
       <div class="workspace"><span class="workspace-avatar">AD</span><span><strong>Atelier Digital</strong><small>Espace de démonstration</small></span></div>
       <span class="nav-caption">VOTRE ACTIVITÉ</span>
       <nav aria-label="Navigation principale">
-        <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{exact:true}"><app-icon name="home"/>Vue d’ensemble</a>
+        <a routerLink="/home" routerLinkActive="active"><app-icon name="home"/>Accueil</a>
+        @if (!catalogOnly) {
+        <a routerLink="/dashboard" routerLinkActive="active"><i class="bi bi-grid" aria-hidden="true"></i>Vue d’ensemble</a>
         <a routerLink="/factures" routerLinkActive="active"><app-icon name="file"/>Factures</a>
         <a routerLink="/clients" routerLinkActive="active"><app-icon name="users"/>Clients</a>
-        <a routerLink="/produits" routerLinkActive="active"><app-icon name="box"/>Produits</a>
+        }
+        <a routerLink="/products" routerLinkActive="active"><app-icon name="box"/>Produits</a>
       </nav>
       <div class="sidebar-note"><span class="note-dot"></span><strong>Moins d’administratif.<br>Plus d’essentiel.</strong><p>Votre activité, simplement.</p></div>
       <div class="sidebar-footer"><span class="user-avatar">AD</span><span><strong>Atelier Digital</strong><small>Gestion commerciale</small></span></div>
@@ -28,5 +32,6 @@ import { IconComponent } from './icon.component';
   `,
 })
 export class AppComponent {
+  readonly catalogOnly = environment.catalogOnly;
   currentDate = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date());
 }
