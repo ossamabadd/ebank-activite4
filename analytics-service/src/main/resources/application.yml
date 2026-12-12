@@ -1,0 +1,54 @@
+server:
+  address: ${SERVER_ADDRESS:127.0.0.1}
+  port: ${ANALYTICS_PORT:8086}
+app:
+  visits-topic: facture.page-views
+spring:
+  application:
+    name: analytics-service
+  integration:
+    poller:
+      fixed-delay: ${KAFKA_SAMPLE_INTERVAL_MS:5000}
+  kafka:
+    bootstrap-servers: ${KAFKA_BROKERS:127.0.0.1:9092}
+    streams:
+      application-id: facture-page-counts-v1
+      state-dir: ${KAFKA_STREAMS_STATE_DIR:.data/kafka-streams}
+      properties:
+        processing.guarantee: exactly_once_v2
+  cloud:
+    function:
+      definition: sampleVisit;auditVisit
+    stream:
+      output-bindings: webVisit
+      bindings:
+        webVisit:
+          destination: ${app.visits-topic}
+          content-type: text/plain
+        sampleVisit-out-0:
+          destination: ${app.visits-topic}
+          content-type: text/plain
+        auditVisit-in-0:
+          destination: ${app.visits-topic}
+          content-type: text/plain
+          group: facture-visit-audit
+      kafka:
+        binder:
+          brokers: ${spring.kafka.bootstrap-servers}
+          replication-factor: 1
+        bindings:
+          webVisit:
+            producer:
+              sync: true
+              configuration:
+                max.block.ms: 3000
+                request.timeout.ms: 3000
+                delivery.timeout.ms: 5000
+eureka:
+  client:
+    service-url:
+      defaultZone: ${DISCOVERY_URL:http://localhost:8761/eureka/}
+    registry-fetch-interval-seconds: 5
+  instance:
+    prefer-ip-address: true
+    ip-address: ${SERVICE_HOST:127.0.0.1}

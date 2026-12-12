@@ -4,6 +4,7 @@ app:
     customer: ${CUSTOMER_SERVICE_URL:http://localhost:8081}
     inventory: ${INVENTORY_SERVICE_URL:http://localhost:8084}
     billing: ${BILLING_SERVICE_URL:http://localhost:8085}
+    analytics: ${ANALYTICS_SERVICE_URL:http://localhost:8086}
 spring:
   cloud:
     gateway:

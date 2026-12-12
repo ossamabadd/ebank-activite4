@@ -1,4 +1,4 @@
-param([switch]$SkipBuild, [switch]$NoChatbot, [switch]$BillingOnly)
+param([switch]$SkipBuild, [switch]$NoChatbot, [switch]$BillingOnly, [switch]$Kafka)
 $ErrorActionPreference = 'Stop'
 $projectRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $runtimePath = Join-Path $projectRoot '.runtime'
@@ -29,6 +29,7 @@ if (-not $BillingOnly) {
     $services += @{ Name = 'ebank-service'; Port = (Read-Port 'BANK_PORT' 8082) }
     if (-not $NoChatbot) { $services += @{ Name = 'chatbot-service'; Port = (Read-Port 'CHATBOT_PORT' 8083) } }
 }
+if ($Kafka) { $services += @{ Name = 'analytics-service'; Port = (Read-Port 'ANALYTICS_PORT' 8086) } }
 $services += @{ Name = 'gateway-service'; Port = (Read-Port 'GATEWAY_PORT' 8080) }
 foreach ($service in $services) {
     $socket = [Net.Sockets.TcpClient]::new()

@@ -1,4 +1,19 @@
-# Facturation et EBank — microservices
+# Activité 4 — Analyses en direct avec Kafka
+
+L’application compte les visites des pages Angular avec Spring Cloud Stream et Kafka Streams. Le [guide Kafka](docs/kafka.md) explique le démarrage natif, le démarrage Docker et les tests avec les consoles Kafka.
+
+Depuis la racine du projet avec Docker Desktop, Java et Node.js, lancer ces commandes sous PowerShell.
+
+```powershell
+docker compose up -d --wait
+.\scripts\Start-Billing.ps1 -Kafka
+```
+
+Ouvrir [Analyses en direct](http://localhost:4200/analyses) puis [Produits](http://localhost:4200/products) dans un autre onglet. Les compteurs des visiteurs et ceux du fournisseur de démonstration évoluent séparément.
+
+Pour arrêter la démonstration, lancer `.\scripts\Stop-Billing.ps1` puis `docker compose down`.
+
+## Facturation et EBank — microservices
 
 Application de facturation avec gestion des clients, catalogue de produits et client Angular. Le guide de demarrage est disponible dans [docs/invoicing.md](docs/invoicing.md). Lancer `scripts/Start-Billing.ps1` pour ouvrir l'application sur http://localhost:4200.
 
@@ -17,6 +32,8 @@ Technologies : Spring Boot **4.1.1**, Java **17+**, Spring Cloud **2025.1.3**, S
 | bank-common | — | Contrat client et erreurs HTTP ProblemDetail |
 | inventory-service | 8084 | Catalogue produits, prix et stock |
 | billing-service | 8085 | Factures multi-produits, OpenFeign et historique |
+| analytics-service | 8086 | Production et consommation de visites, compteurs Kafka Streams |
+| Kafka et ZooKeeper | 9092 | Broker local et coordination interne |
 | frontend | 4200 | Client Angular de facturation |
 
 ```mermaid

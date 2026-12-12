@@ -19,6 +19,8 @@ class StaticRoutesIntegrationTest {
                 r.getId().equals("inventory") && r.getUri().toString().equals("http://localhost:8084"));
         assertThat(configured).anyMatch(r ->
                 r.getId().equals("billing") && r.getUri().toString().equals("http://localhost:8085"));
+        assertThat(configured).anyMatch(r ->
+                r.getId().equals("analytics") && r.getUri().toString().equals("http://localhost:8086"));
         assertThat(configured).noneMatch(r -> r.getId().contains("DiscoveryClient"));
     }
 }

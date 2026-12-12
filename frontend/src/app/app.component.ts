@@ -1,5 +1,9 @@
-import { Component } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Component, inject } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { EMPTY, catchError, filter, mergeMap } from 'rxjs';
+import { visitPages } from './visit-pages';
 import { IconComponent } from './icon.component';
 import { environment } from '../environments/environment';
 
@@ -20,6 +24,9 @@ import { environment } from '../environments/environment';
         <a routerLink="/clients" routerLinkActive="active"><app-icon name="users"/>Clients</a>
         }
         <a routerLink="/products" routerLinkActive="active"><app-icon name="box"/>Produits</a>
+        @if (!catalogOnly) {
+          <a routerLink="/analyses" routerLinkActive="active"><i class="bi bi-activity" aria-hidden="true"></i>Analyses en direct</a>
+        }
       </nav>
       <div class="sidebar-note"><span class="note-dot"></span><strong>Moins d’administratif.<br>Plus d’essentiel.</strong><p>Votre activité, simplement.</p></div>
       <div class="sidebar-footer"><span class="user-avatar">AD</span><span><strong>Atelier Digital</strong><small>Gestion commerciale</small></span></div>
@@ -33,5 +40,22 @@ import { environment } from '../environments/environment';
 })
 export class AppComponent {
   readonly catalogOnly = environment.catalogOnly;
+  readonly kafkaAnalytics = environment.kafkaAnalytics;
   currentDate = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date());
+
+  constructor() {
+    if (!this.kafkaAnalytics) return;
+    const router = inject(Router);
+    const http = inject(HttpClient);
+    router.events.pipe(
+      filter(event => event instanceof NavigationEnd),
+      mergeMap(event => {
+        const page = router.parseUrl(event.urlAfterRedirects).root.children['primary']?.segments[0]?.path.toUpperCase();
+        if (!page || !Object.hasOwn(visitPages, page)) return EMPTY;
+        // Navigation stays usable if the local broker is offline.
+        return http.post('/api/analytics/visits/' + page, null, { timeout: 8000 }).pipe(catchError(() => EMPTY));
+      }),
+      takeUntilDestroyed(),
+    ).subscribe();
+  }
 }

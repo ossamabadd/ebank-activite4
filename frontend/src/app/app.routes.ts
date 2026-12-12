@@ -4,6 +4,7 @@ export const routes: Routes = [
   { path: '', redirectTo: 'home', pathMatch: 'full' },
   { path: 'home', loadComponent: () => import('./home.component').then(m => m.HomeComponent), title: 'Accueil — Facture' },
   { path: 'dashboard', loadComponent: () => import('./dashboard.component').then(m => m.DashboardComponent), title: 'Vue d’ensemble — Facture' },
+  { path: 'analyses', loadComponent: () => import('./analytics.component').then(m => m.AnalyticsComponent), title: 'Analyses en direct — Facture' },
   { path: 'clients', loadComponent: () => import('./customers.component').then(m => m.CustomersComponent), title: 'Clients — Facture' },
   { path: 'products', loadComponent: () => import('./products.component').then(m => m.ProductsComponent), title: 'Produits — Facture' },
   { path: 'produits', redirectTo: 'products', pathMatch: 'full' },

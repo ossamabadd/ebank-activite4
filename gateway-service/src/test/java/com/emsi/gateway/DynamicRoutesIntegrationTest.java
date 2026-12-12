@@ -16,5 +16,7 @@ class DynamicRoutesIntegrationTest {
         var discovered = routes.getRoutes().collectList().block(Duration.ofSeconds(10));
         assertThat(discovered).isNotNull().anyMatch(r ->
                 r.getId().contains("inventory-service") && r.getUri().toString().equals("lb://inventory-service"));
+        assertThat(discovered).anyMatch(r ->
+                r.getId().equals("analytics") && r.getUri().toString().equals("lb://analytics-service"));
     }
 }

@@ -2,4 +2,5 @@
 export const environment = {
   productsApiUrl: 'http://localhost:8083/products',
   catalogOnly: true,
+  kafkaAnalytics: false,
 };

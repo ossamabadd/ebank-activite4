@@ -32,6 +32,11 @@
               ],
               "outputHashing": "all"
             },
+            "kafka": {
+              "fileReplacements": [
+                { "replace": "src/environments/environment.ts", "with": "src/environments/environment.kafka.ts" }
+              ]
+            },
             "angular": {
               "fileReplacements": [
                 {
@@ -61,6 +66,9 @@
             },
             "development": {
               "buildTarget": "facture-client:build:development"
+            },
+            "kafka": {
+              "buildTarget": "facture-client:build:development,kafka"
             }
           },
           "defaultConfiguration": "development"

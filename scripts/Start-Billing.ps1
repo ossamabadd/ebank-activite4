@@ -1,10 +1,11 @@
-param([switch]$SkipBuild)
+param([switch]$SkipBuild, [switch]$Kafka)
 $ErrorActionPreference = 'Stop'
 $projectRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $frontendPath = Join-Path $projectRoot 'frontend'
 $runtimePath = Join-Path $projectRoot '.runtime'
 $frontendState = Join-Path $runtimePath 'frontend-process.json'
 if (Test-Path -LiteralPath $frontendState) { throw 'Run scripts/Stop-Billing.ps1 before starting again.' }
+$configuration = if ($Kafka) { 'kafka' } else { 'development' }
 if (-not $SkipBuild) {
     Push-Location $projectRoot
     try {
@@ -15,7 +16,8 @@ if (-not $SkipBuild) {
     try {
         & npm.cmd ci --no-fund --no-audit
         if ($LASTEXITCODE -ne 0) { throw 'Angular dependency installation failed.' }
-        & npm.cmd run build
+        $buildTarget = if ($configuration -eq 'development') { 'production' } else { "production,$configuration" }
+        & npm.cmd run build -- --configuration $buildTarget
         if ($LASTEXITCODE -ne 0) { throw 'Angular build failed.' }
     } finally { Pop-Location }
 }
@@ -25,12 +27,14 @@ $socket = [Net.Sockets.TcpClient]::new()
 try {
     if ($socket.ConnectAsync('127.0.0.1',4200).Wait(300) -and $socket.Connected) { throw 'Port 4200 is already in use.' }
 } catch [AggregateException] { } finally { $socket.Dispose() }
-& (Join-Path $PSScriptRoot 'Start-Stack.ps1') -SkipBuild -BillingOnly
+& (Join-Path $PSScriptRoot 'Start-Stack.ps1') -SkipBuild -BillingOnly -Kafka:$Kafka
 try {
     $routesReady = $false
     for ($routeAttempt=0;$routeAttempt -lt 90;$routeAttempt++) {
         try {
-            foreach ($route in @('customers','products','bills')) {
+            $routes = @('customers','products','bills')
+            if ($Kafka) { $routes += 'analytics/counts' }
+            foreach ($route in $routes) {
                 Invoke-RestMethod "http://127.0.0.1:8080/api/$route" -TimeoutSec 5 | Out-Null
             }
             $routesReady = $true
@@ -39,7 +43,9 @@ try {
     }
     if (-not $routesReady) { throw 'The business routes did not become ready. Inspect .runtime logs.' }
     $nodeCommand = (Get-Command node -ErrorAction Stop).Source
-    $process = Start-Process -FilePath $nodeCommand -ArgumentList @(('"' + $cliPath + '"'),'serve','--host','127.0.0.1','--port','4200') -WindowStyle Hidden -PassThru -WorkingDirectory $frontendPath -RedirectStandardOutput (Join-Path $runtimePath 'frontend.out.log') -RedirectStandardError (Join-Path $runtimePath 'frontend.err.log')
+    $serveArgs = @(('"' + $cliPath + '"'),'serve','--host','127.0.0.1','--port','4200')
+    $serveArgs += @('--configuration',$configuration)
+    $process = Start-Process -FilePath $nodeCommand -ArgumentList $serveArgs -WindowStyle Hidden -PassThru -WorkingDirectory $frontendPath -RedirectStandardOutput (Join-Path $runtimePath 'frontend.out.log') -RedirectStandardError (Join-Path $runtimePath 'frontend.err.log')
     @{ ProcessId = $process.Id; Cli = $cliPath; StartedAt = $process.StartTime.ToUniversalTime().ToString('o') } | ConvertTo-Json | Set-Content -LiteralPath $frontendState -Encoding UTF8
     $ready = $false
     for ($attempt=0;$attempt -lt 60;$attempt++) {
